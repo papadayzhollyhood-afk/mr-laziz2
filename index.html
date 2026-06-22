@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MR. LAZIZ – Fast Food & Grill</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@600;700;800;900&family=Roboto:wght@400;500;600;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --gold:   #D4A017;
+      --gold2:  #F5C842;
+      --teal:   #1ABC9C;
+      --teal2:  #5efcd8;
+      --dark:   #1A0A00;
+      --card:   #1f1000;
+      --text:   #FFF0DC;
+      --muted:  #B8945A;
+      /* warm background stops */
+      --bg1: #2B0D00;
+      --bg2: #4A1800;
+      --bg3: #1A0800;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Roboto', sans-serif;
+      background: var(--bg1);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── PAGES ─────────────────────────────────── */
+    .page {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      overflow: hidden;
+      transition: opacity 0.55s ease, transform 0.65s cubic-bezier(.77,0,.18,1);
+    }
+
+    /* HOME */
+    #page-home {
+      opacity: 1;
+      transform: translateX(0);
+      z-index: 10;
+      background:
+        radial-gradient(ellipse at 20% 80%, rgba(200,80,0,0.22) 0%, transparent 55%),
+        radial-gradient(ellipse at 80% 80%, rgba(180,60,0,0.18) 0%, transparent 55%),
+        radial-gradient(ellipse at 50% 100%, rgba(120,40,0,0.35) 0%, transparent 60%),
+        linear-gradient(180deg, #1A0800 0%, #2E1000 40%, #3D1600 70%, #2A0C00 100%);
+    }
+    #page-home.slide-left  { opacity: 0; transform: translateX(-100%); pointer-events: none; }
+    #page-home.slide-right { opacity: 0; transform: translateX(100%);  pointer-events: none; }
+
+    /* MENU */
+    #page-menu {
+      opacity: 0; transform: translateX(100%); z-index: 5;
+      background: linear-gradient(160deg, #1A0800 0%, #2E1000 50%, #1A0800 100%);
+      overflow-y: auto;
+    }
+    #page-menu.active { opacity: 1; transform: translateX(0); z-index: 20; }
+
+    /* CONTACT */
+    #page-contact {
+      opacity: 0; transform: translateX(-100%); z-index: 5;
+      background: linear-gradient(160deg, #001A10 0%, #002E1A 50%, #001A10 100%);
+      overflow-y: auto;
+    }
+    #page-contact.active { opacity: 1; transform: translateX(0); z-index: 20; }
+
+    /* ── TITLE ─────────────────────────────────── */
+    .site-title {
+      font-family: 'Roboto Slab', serif;
+      font-size: clamp(2rem, 5vw, 4rem);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-align: center;
+      padding: 1rem 1rem 0;
+      position: relative; z-index: 2;
+      background: linear-gradient(135deg, #8B6914 0%, #D4A017 30%, #F5C842 50%, #D4A017 70%, #8B6914 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: shimmer 4s linear infinite;
+      filter: drop-shadow(0 0 22px rgba(212,160,23,0.65));
+    }
+    @keyframes shimmer {
+      0%   { background-position: 0% center; }
+      100% { background-position: 200% center; }
+    }
+
+    .site-subtitle {
+      font-size: clamp(0.6rem, 1.4vw, 0.85rem);
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 0.2rem;
+      margin-bottom: 0.3rem;
+    }
+
+    /* ── CHARACTER STAGE ───────────────────────── */
+    .character-stage {
+      position: relative;
+      width: 100%;
+      max-width: 820px;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 0.5rem;
+    }
+
+    /* Wrapper — position:relative so SVG overlay and images stack */
+    .character-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 720px;
+      user-select: none;
+    }
+
+    /* Spacer image — sets natural height of the container */
+    .char-spacer {
+      display: block;
+      width: 100%;
+      height: auto;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Stacked character images */
+    .char-img {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      object-fit: contain;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .char-img.hidden  { opacity: 0; }
+    .char-img.visible { opacity: 1; }
+
+    /* ── SVG OVERLAY — glow rings + hit areas ─── */
+    /* Sits on top of images, fills the entire character-wrap */
+    .plate-svg {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      overflow: visible;
+      pointer-events: none; /* children override this */
+    }
+
+    /* Invisible clickable ellipses over the idle plates */
+    .hit-zone {
+      fill: transparent;
+      stroke: none;
+      cursor: pointer;
+      pointer-events: all;
+    }
+
+    /* (plate glow removed — replaced by cartoon hand images in SVG) */
+
+    /* ── RECEIPT DROPDOWN ─────────────────────────
+       A paper receipt "prints out" from under the raised plate when
+       hovered/tapped, hanging down into the empty space the lifted tray
+       leaves behind. It IS the button — clicking it (or the plate) navigates. */
+    .receipt-anchor {
+      position: absolute;
+      width: 0; height: 0;
+      z-index: 6;
+      pointer-events: none; /* only the slip itself is clickable */
+    }
+    /* Anchored under the RAISED left plate (as seen in 4G) */
+    .receipt-anchor-menu    { left: 21.7%; top: 39%; }
+    /* Anchored under the RAISED right plate (as seen in 3G) */
+    .receipt-anchor-contact { left: 79%;   top: 43%; }
+
+    .receipt-slip {
+      position: absolute;
+      top: 0; left: 50%;
+      width: clamp(108px, 17vw, 158px);
+      transform-origin: top center;
+      transform: translate(-50%, -14px) scaleY(0.06) rotate(var(--tilt, 0deg));
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        transform 0.5s cubic-bezier(.2,.9,.25,1.1),
+        opacity 0.35s ease;
+      filter: drop-shadow(0 10px 18px rgba(0,0,0,0.55));
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+      font: inherit;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    .receipt-slip.out {
+      --tilt: -2.5deg;
+      transform: translate(-50%, 0) scaleY(1) rotate(var(--tilt));
+      opacity: 1;
+      pointer-events: all;
+    }
+    .receipt-anchor-contact .receipt-slip.out { --tilt: 2deg; }
+
+    /* tear-away on click: flicks up/out before navigation */
+    .receipt-slip.torn {
+      transition: transform 0.4s cubic-bezier(.5,0,.75,0), opacity 0.35s ease 0.05s;
+      transform: translate(-50%, -28px) scaleY(0.85) rotate(var(--tilt)) rotateX(35deg);
+      opacity: 0;
+    }
+
+    .receipt-paper {
+      position: relative;
+      display: block;
+      width: 100%;
+      background: #FBF6E8;
+      padding: 0.85rem 0.6rem 0.95rem;
+      box-shadow:
+        inset 0 0 0 1px rgba(0,0,0,0.04),
+        0 1px 0 rgba(255,255,255,0.5);
+      /* jagged torn bottom edge */
+      clip-path: polygon(
+        0% 0%, 100% 0%, 100% 92%,
+        92% 100%, 84% 91%, 76% 100%, 68% 91%, 60% 100%,
+        52% 91%, 44% 100%, 36% 91%, 28% 100%, 20% 91%,
+        12% 100%, 4% 91%, 0% 100%
+      );
+      background-image:
+        repeating-linear-gradient(0deg, rgba(0,0,0,0.025) 0px, rgba(0,0,0,0.025) 1px, transparent 1px, transparent 3px);
+    }
+    .receipt-paper::before {
+      /* subtle fold shadow near the top, like it's tucked under the tray */
+      content: '';
+      position: absolute; inset: 0 0 auto 0; height: 10px;
+      background: linear-gradient(180deg, rgba(0,0,0,0.18), transparent);
+      pointer-events: none;
+    }
+
+    .receipt-label {
+      display: block;
+      font-family: 'Roboto Slab', serif;
+      font-weight: 800;
+      font-size: clamp(0.78rem, 1.7vw, 1.05rem);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      text-align: center;
+      color: #2a2118;
+      line-height: 1.3;
+    }
+    .receipt-sub {
+      display: block;
+      margin-top: 0.3rem;
+      font-family: 'Roboto', monospace;
+      font-size: clamp(0.5rem, 1vw, 0.62rem);
+      letter-spacing: 0.05em;
+      text-align: center;
+      color: #948866;
+      text-transform: uppercase;
+    }
+    .receipt-rule {
+      border: none;
+      border-top: 1px dashed #c9bd9c;
+      margin: 0.45rem 0;
+    }
+    .receipt-barcode {
+      display: flex;
+      justify-content: center;
+      gap: 2px;
+      margin-top: 0.5rem;
+      height: 14px;
+    }
+    .receipt-barcode span {
+      display: block;
+      width: 2px;
+      background: #2a2118;
+      opacity: 0.75;
+    }
+
+    .receipt-anchor-menu    .receipt-label,
+    .receipt-anchor-menu    .receipt-sub  { color: #6b4e00; }
+    .receipt-anchor-contact .receipt-label,
+    .receipt-anchor-contact .receipt-sub  { color: #0e5f49; }
+
+    .receipt-slip:hover .receipt-paper { box-shadow: inset 0 0 0 1px rgba(0,0,0,0.04), 0 0 0 2px rgba(212,160,23,0.0); }
+    .receipt-anchor-menu .receipt-slip:focus-visible .receipt-paper,
+    .receipt-anchor-menu .receipt-slip:hover .receipt-paper {
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.04), 0 0 14px rgba(212,160,23,0.55);
+    }
+    .receipt-anchor-contact .receipt-slip:focus-visible .receipt-paper,
+    .receipt-anchor-contact .receipt-slip:hover .receipt-paper {
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.04), 0 0 14px rgba(26,188,156,0.55);
+    }
+
+    @media (max-width: 480px) {
+      .receipt-anchor-menu    { top: 41%; }
+      .receipt-anchor-contact { top: 45%; }
+    }
+
+    /* ── FOOTER HINT ───────────────────────────── */
+    .hint-bar {
+      display: flex; gap: 1.5rem; justify-content: center;
+      padding: 0.5rem 1rem 0.8rem;
+      font-size: clamp(0.58rem, 1.2vw, 0.74rem);
+      color: var(--muted);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      z-index: 2;
+      flex-wrap: wrap;
+    }
+
+    /* ── BACK BUTTON ───────────────────────────── */
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 0.5em;
+      margin: 1.2rem auto 0;
+      padding: 0.55rem 1.5rem;
+      border: 1.5px solid var(--gold);
+      border-radius: 30px; background: transparent;
+      color: var(--gold);
+      font-family: 'Roboto', sans-serif; font-size: 0.82rem;
+      font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.25s, color 0.25s, box-shadow 0.25s;
+    }
+    .back-btn:hover { background: var(--gold); color: #000; box-shadow: 0 0 20px rgba(212,160,23,0.5); }
+    .back-btn-contact { border-color: var(--teal); color: var(--teal); }
+    .back-btn-contact:hover { background: var(--teal); color: #000; box-shadow: 0 0 20px rgba(26,188,156,0.5); }
+
+    /* ── SECTION HEADER ────────────────────────── */
+    .section-header { text-align: center; padding: 1.6rem 1rem 0; }
+    .section-header h1 {
+      font-family: 'Roboto Slab', serif;
+      font-size: clamp(1.5rem, 4vw, 2.8rem); font-weight: 900;
+      background: linear-gradient(135deg,#8B6914,#D4A017,#F5C842,#D4A017,#8B6914);
+      background-size: 200% auto;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      animation: shimmer 4s linear infinite;
+      filter: drop-shadow(0 0 12px rgba(212,160,23,0.5));
+    }
+    .section-header .divider {
+      width: 80px; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      margin: 0.6rem auto 0;
+    }
+
+    /* ── FROZEN CHAR (bg watermark) ────────────── */
+    .frozen-char {
+      position: fixed; bottom: 0;
+      height: 52vh; max-height: 460px;
+      opacity: 0.12; pointer-events: none; z-index: 0;
+      filter: saturate(0.2) brightness(0.7);
+    }
+    #frozen-menu    { left: -3vw; }
+    #frozen-contact { right: -3vw; }
+
+    /* ── SCROLL WRAP ───────────────────────────── */
+    .scroll-wrap {
+      width: 100%; overflow-y: auto;
+      flex: 1; position: relative; z-index: 2;
+    }
+
+    /* ── MENU STYLES ───────────────────────────── */
+    .menu-content {
+      position: relative; z-index: 2;
+      width: 100%; max-width: 900px;
+      padding: 0 1.2rem 3rem; margin: 0 auto;
+    }
+    .menu-category { margin-top: 1.8rem; }
+    .menu-category h2 {
+      font-family: 'Roboto Slab', serif;
+      font-size: clamp(0.85rem, 1.8vw, 1.15rem); font-weight: 900;
+      color: var(--gold); letter-spacing: 0.15em; text-transform: uppercase;
+      border-bottom: 1px solid rgba(212,160,23,0.2);
+      padding-bottom: 0.45rem; margin-bottom: 0.7rem;
+    }
+    .menu-item {
+      display: flex; justify-content: space-between; align-items: baseline;
+      padding: 0.5rem 0; border-bottom: 1px dashed rgba(255,240,220,0.06);
+      gap: 1rem;
+    }
+    .menu-item:last-child { border-bottom: none; }
+    .menu-item-name  { font-size: clamp(0.8rem,1.7vw,0.96rem); font-weight: 600; color: var(--text); flex: 1; }
+    .menu-item-desc  { font-size: clamp(0.66rem,1.2vw,0.78rem); color: var(--muted); margin-top: 0.12rem; }
+    .menu-item-price { font-size: clamp(0.8rem,1.7vw,0.96rem); font-weight: 900; color: var(--gold2); white-space: nowrap; }
+    .menu-note {
+      margin-top: 1.4rem; padding: 0.85rem 1.1rem;
+      border-left: 3px solid var(--gold);
+      background: rgba(212,160,23,0.06);
+      border-radius: 0 8px 8px 0;
+      font-size: 0.78rem; color: var(--muted); line-height: 1.6;
+    }
+
+    /* ── CONTACT STYLES ────────────────────────── */
+    .contact-content {
+      position: relative; z-index: 2;
+      width: 100%; max-width: 760px;
+      padding: 0 1.2rem 3rem; margin: 0 auto;
+    }
+    .contact-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 1.3rem; margin-top: 1.6rem;
+    }
+    @media (max-width:560px) { .contact-grid { grid-template-columns:1fr; } }
+    .contact-card {
+      background: rgba(0,40,25,0.5);
+      border: 1px solid rgba(26,188,156,0.2);
+      border-radius: 14px; padding: 1.3rem 1.1rem;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    .contact-card:hover { border-color: rgba(26,188,156,0.55); box-shadow: 0 0 22px rgba(26,188,156,0.1); }
+    .contact-card h3 {
+      font-family: 'Roboto Slab', serif; font-size: 0.82rem; font-weight: 900;
+      color: var(--teal); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 0.8rem;
+    }
+    .contact-card p { font-size: 0.86rem; color: var(--text); line-height: 1.75; }
+    .contact-card a { color: var(--teal); text-decoration: none; font-weight: 600; }
+    .contact-card a:hover { text-decoration: underline; }
+    .contact-badge {
+      display: inline-block; padding: 0.18rem 0.6rem;
+      background: rgba(26,188,156,0.1); border-radius: 20px;
+      font-size: 0.7rem; color: var(--teal); font-weight: 700;
+      letter-spacing: 0.1em; text-transform: uppercase; margin-top: 0.5rem;
+    }
+    .delivery-section { margin-top: 1.8rem; }
+    .delivery-section h3 {
+      font-family: 'Roboto Slab', serif; font-size: 0.82rem; font-weight: 900;
+      color: var(--gold); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 0.8rem;
+    }
+    .delivery-chips { display: flex; gap: 0.65rem; flex-wrap: wrap; }
+    .delivery-chip {
+      padding: 0.38rem 1rem; border: 1px solid rgba(212,160,23,0.35);
+      border-radius: 20px; font-size: 0.78rem; font-weight: 700;
+      color: var(--gold2); letter-spacing: 0.06em; text-decoration: none;
+    }
+    .social-row { display: flex; gap: 0.9rem; margin-top: 1.4rem; flex-wrap: wrap; }
+    .social-link {
+      display: flex; align-items: center; gap: 0.45em;
+      padding: 0.45rem 1rem; border: 1px solid rgba(255,240,220,0.14);
+      border-radius: 25px; font-size: 0.78rem; font-weight: 700;
+      color: var(--text); text-decoration: none; letter-spacing: 0.06em;
+      transition: border-color 0.25s, color 0.25s;
+    }
+    .social-link:hover { border-color: var(--gold); color: var(--gold); }
+
+    /* ── AMBIENT PARTICLES ─────────────────────── */
+    .particle-canvas {
+      position: fixed; inset: 0;
+      pointer-events: none; z-index: 0;
+    }
+  </style>
+</head>
+<body>
+
+<canvas class="particle-canvas" id="particles"></canvas>
+
+<!-- ════════════════════════════════════════
+     HOME PAGE
+════════════════════════════════════════ -->
+<div class="page" id="page-home">
+
+  <div class="site-title">MR. LAZIZ</div>
+  <div class="site-subtitle">Fast Food &amp; Grill · Bucătărie Libaneză</div>
+
+  <div class="character-stage">
+    <div class="character-wrap" id="char-wrap">
+
+      <!-- Spacer sets natural height -->
+      <img src="2G.png" alt="" class="char-spacer" aria-hidden="true" />
+
+      <!-- Stacked character images -->
+      <img src="2G.png" alt="Mr. Laziz mascot" class="char-img visible" id="img-2g" />
+      <img src="4G.png" alt="Mr. Laziz meniu"  class="char-img hidden"  id="img-4g" />
+      <img src="3G.png" alt="Mr. Laziz contact" class="char-img hidden"  id="img-3g" />
+
+      <!--
+        SVG OVERLAY — invisible hit-zones only.
+        viewBox matches the image's real natural size: 1408 x 768.
+        These sit over the IDLE plate position (2G) so hovering/tapping the
+        plate itself still triggers the pose swap + receipt reveal.
+      -->
+      <svg class="plate-svg" viewBox="0 0 1408 768" preserveAspectRatio="xMidYMid meet"
+           xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true">
+
+        <!--
+          Hand PNG finger points LEFT natively.
+          Left plate right edge  = cx304+rx318 = 622
+          Right plate left edge  = cx1095-rx300 = 795
+          Both hands are 200×200 units, 50px gap on each side.
+
+          LEFT hand → must point RIGHT → flip with scale(-1,1).
+            Unflipped position: x=372 to 572, y=432 to 632, centre=(472,532)
+            Flip transform: scale(-1,1) translate(-944,0)  [944 = 2×472]
+
+          RIGHT hand → points LEFT as-is.
+            Position: x=845 to 1045, y=408 to 608, centre=(945,508)
+        -->
+
+        <!-- Left hand: points RIGHT toward left plate. 50px gap from plate edge (622). -->
+        <image id="hand-menu"
+          href="hand.PNG"
+          x="372" y="432" width="200" height="200"
+          transform="scale(-1,1) translate(-944,0)"
+          preserveAspectRatio="xMidYMid meet" />
+
+        <!-- Right hand: points LEFT toward right plate. 50px gap from plate edge (795). -->
+        <image id="hand-contact"
+          href="hand.PNG"
+          x="845" y="408" width="200" height="200"
+          preserveAspectRatio="xMidYMid meet" />
+
+        <ellipse class="hit-zone" id="hit-menu"
+          cx="304" cy="532" rx="318" ry="142" />
+        <ellipse class="hit-zone" id="hit-contact"
+          cx="1095" cy="508" rx="300" ry="125" />
+      </svg>
+
+      <!--
+        RECEIPT DROPDOWNS — these ARE the buttons.
+        Anchored beneath the RAISED plate position (4G for menu, 3G for
+        contact), so the slip prints out into the empty space the lifted
+        tray leaves behind, instead of floating over nothing.
+      -->
+      <div class="receipt-anchor receipt-anchor-menu">
+        <button type="button" class="receipt-slip" id="receipt-menu" aria-label="Deschide Meniu">
+          <span class="receipt-paper">
+            <span class="receipt-label">Meniu</span>
+            <span class="receipt-sub">vezi tot ▾</span>
+            <hr class="receipt-rule" />
+            <span class="receipt-barcode" aria-hidden="true">
+              <span style="height:100%"></span><span style="height:60%"></span><span style="height:90%"></span>
+              <span style="height:45%"></span><span style="height:100%"></span><span style="height:70%"></span>
+              <span style="height:55%"></span><span style="height:95%"></span><span style="height:65%"></span>
+              <span style="height:100%"></span><span style="height:50%"></span><span style="height:80%"></span>
+            </span>
+          </span>
+        </button>
+      </div>
+
+      <div class="receipt-anchor receipt-anchor-contact">
+        <button type="button" class="receipt-slip" id="receipt-contact" aria-label="Deschide Contact">
+          <span class="receipt-paper">
+            <span class="receipt-label">Contact</span>
+            <span class="receipt-sub">găsește-ne ▾</span>
+            <hr class="receipt-rule" />
+            <span class="receipt-barcode" aria-hidden="true">
+              <span style="height:90%"></span><span style="height:50%"></span><span style="height:100%"></span>
+              <span style="height:65%"></span><span style="height:80%"></span><span style="height:45%"></span>
+              <span style="height:100%"></span><span style="height:60%"></span><span style="height:95%"></span>
+              <span style="height:55%"></span><span style="height:100%"></span><span style="height:70%"></span>
+            </span>
+          </span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="hint-bar">
+    <span style="color:#F5C842;">🟡 Hover farfurie stângă → MENIU</span>
+    <span style="color:#1ABC9C;">🟢 Hover farfurie dreaptă → CONTACT</span>
+  </div>
+
+</div><!-- /page-home -->
+
+
+<!-- ════════════════════════════════════════
+     MENU PAGE
+════════════════════════════════════════ -->
+<div class="page" id="page-menu">
+  <img src="4G.png" alt="" class="frozen-char" id="frozen-menu" />
+
+  <div class="scroll-wrap">
+    <div class="section-header">
+      <button class="back-btn" id="btn-back-menu">← Înapoi</button>
+      <h1 style="margin-top:0.7rem;">Meniu</h1>
+      <div class="divider"></div>
+    </div>
+
+    <div class="menu-content">
+
+      <div class="menu-category">
+        <h2>🌯 Shaorma</h2>
+        <div class="menu-item"><div><div class="menu-item-name">Shaorma de Pui – Mică</div><div class="menu-item-desc">Pui la grătar, legume proaspete, sos alb de usturoi</div></div><div class="menu-item-price">22 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Shaorma de Pui – Mare</div><div class="menu-item-desc">Pui la grătar, legume, sos la alegere</div></div><div class="menu-item-price">30 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Shaorma de Vită – Mică</div><div class="menu-item-desc">Vită marinată, legume, sos tahini sau usturoi</div></div><div class="menu-item-price">26 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Shaorma de Vită – Mare</div><div class="menu-item-desc">Vită marinată, legume bogate, sos la alegere</div></div><div class="menu-item-price">35 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Shaorma de Berbec – Mică</div><div class="menu-item-desc">Carne de berbec suculentă, condimentată tradițional</div></div><div class="menu-item-price">28 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Shaorma de Berbec – Mare</div><div class="menu-item-desc">Porție generoasă cu carne de berbec și legume</div></div><div class="menu-item-price">38 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Shaorma Mix Vită-Pui</div><div class="menu-item-desc">Combinație de vită și pui, cu sos mixt</div></div><div class="menu-item-price">32 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Shaorma Mix Berbec</div><div class="menu-item-desc">Berbec și vită, rețetă specială a casei</div></div><div class="menu-item-price">40 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Shaorma cu Hummus</div><div class="menu-item-desc">Pui sau vită cu hummus cremos de casă</div></div><div class="menu-item-price">34 lei</div></div>
+      </div>
+
+      <div class="menu-category">
+        <h2>🥙 Arăbească (Stick)</h2>
+        <div class="menu-item"><div><div class="menu-item-name">Arăbească de Pui</div><div class="menu-item-desc">Pui la grătar în lipie arabă cu legume și sosuri</div></div><div class="menu-item-price">28 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Arăbească de Vită</div><div class="menu-item-desc">Vită la grătar în lipie cu legume proaspete</div></div><div class="menu-item-price">32 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Arăbească de Berbec</div><div class="menu-item-desc">Berbec suculent în lipie, rețetă libaneză autentică</div></div><div class="menu-item-price">36 lei</div></div>
+      </div>
+
+      <div class="menu-category">
+        <h2>🔥 Kebab &amp; Grătar</h2>
+        <div class="menu-item"><div><div class="menu-item-name">Cheese Kebab (2 buc.)</div><div class="menu-item-desc">Kebab de vită cu cașcaval topit, preparat pe grătar</div></div><div class="menu-item-price">38 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Kebab de Pui (2 buc.)</div><div class="menu-item-desc">Frigărui de pui marinate, servite cu sos tahini</div></div><div class="menu-item-price">34 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Platou Kebab Mixt (4 buc.)</div><div class="menu-item-desc">2 kebab pui + 2 kebab vită, cu hummus și legume</div></div><div class="menu-item-price">65 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Aripioare la Grătar</div><div class="menu-item-desc">Aripioare de pui marinate, condimentate</div></div><div class="menu-item-price">44 lei</div></div>
+      </div>
+
+      <div class="menu-category">
+        <h2>🥗 Aperitive &amp; Garnituri</h2>
+        <div class="menu-item"><div><div class="menu-item-name">Hummus</div><div class="menu-item-desc">Hummus de casă cu ulei de măsline și paprika</div></div><div class="menu-item-price">18 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Falafel (6 buc.)</div><div class="menu-item-desc">Chiftele crocante din năut, servite cu sos tahini</div></div><div class="menu-item-price">22 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Cartofi Prăjiți</div><div class="menu-item-desc">Cartofi belgieni crocanți</div></div><div class="menu-item-price">14 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Salată de Crudități</div><div class="menu-item-desc">Roșii, castraveți murați, salată verde, ardei</div></div><div class="menu-item-price">12 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Lipie cu Usturoi</div><div class="menu-item-desc">Lipie arabă caldă cu sos de usturoi de casă</div></div><div class="menu-item-price">10 lei</div></div>
+      </div>
+
+      <div class="menu-category">
+        <h2>🍮 Deserturi</h2>
+        <div class="menu-item"><div><div class="menu-item-name">Baklava cu Lapte</div><div class="menu-item-desc">Baklava tradițională cu lapte condensat și sirop de trandafir</div></div><div class="menu-item-price">18 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Baklava Clasică (3 buc.)</div><div class="menu-item-desc">Aluat foietaj cu nucă și miere</div></div><div class="menu-item-price">15 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Tiramisu</div><div class="menu-item-desc">Tiramisu cremos, rețeta casei</div></div><div class="menu-item-price">20 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Profiterol</div><div class="menu-item-desc">Choux cu frișcă și sos de ciocolată</div></div><div class="menu-item-price">16 lei</div></div>
+      </div>
+
+      <div class="menu-category">
+        <h2>🥤 Băuturi</h2>
+        <div class="menu-item"><div><div class="menu-item-name">Apă plată / minerală (500ml)</div></div><div class="menu-item-price">5 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Suc natural de portocale</div></div><div class="menu-item-price">14 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Răcoritoare la doză (Pepsi / 7Up / Mirinda)</div></div><div class="menu-item-price">8 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Ayran (iaurt sărat)</div></div><div class="menu-item-price">8 lei</div></div>
+        <div class="menu-item"><div><div class="menu-item-name">Ceai de casă</div></div><div class="menu-item-price">7 lei</div></div>
+      </div>
+
+      <div class="menu-note">
+        ⚠️ Prețurile sunt orientative și pot varia. Meniul complet cu prețuri exacte este disponibil direct la restaurant sau prin Glovo, Tazz și Bolt Food.
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════════════
+     CONTACT PAGE
+════════════════════════════════════════ -->
+<div class="page" id="page-contact">
+  <img src="3G.png" alt="" class="frozen-char" id="frozen-contact" />
+
+  <div class="scroll-wrap">
+    <div class="section-header">
+      <button class="back-btn back-btn-contact" id="btn-back-contact">← Înapoi</button>
+      <h1 style="margin-top:0.7rem; background:linear-gradient(135deg,#0e6b4f,#1ABC9C,#5efcd8,#1ABC9C,#0e6b4f); background-size:200% auto; -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; animation:shimmer 4s linear infinite; filter:drop-shadow(0 0 12px rgba(26,188,156,0.5));">Contact</h1>
+      <div class="divider" style="background:linear-gradient(90deg,transparent,var(--teal),transparent);"></div>
+    </div>
+
+    <div class="contact-content">
+      <div class="contact-grid">
+        <div class="contact-card">
+          <h3>📍 Locația 1 – Militari</h3>
+          <p>
+            Strada Apusului 43A<br />
+            Sector 6, 062282 București<br /><br />
+            <strong>Telefon:</strong><br />
+            <a href="tel:+40371513590">0371 513 590</a><br /><br />
+            <strong>Program:</strong><br />
+            Luni – Duminică<br />
+            <span style="color:var(--teal);font-weight:700;">Deschis 24/7</span>
+          </p>
+          <div class="contact-badge">Sector 6</div>
+        </div>
+        <div class="contact-card">
+          <h3>📍 Locația 2 – Iridex</h3>
+          <p>
+            Strada Sergent Ion Iriceanu 35<br />
+            Sector 4, 042075 București<br /><br />
+            <strong>Program:</strong><br />
+            Luni – Duminică<br />
+            <span style="color:var(--teal);font-weight:700;">Deschis 24/7</span>
+          </p>
+          <div class="contact-badge">Sector 4</div>
+        </div>
+      </div>
+
+      <div class="delivery-section">
+        <h3>🛵 Comandă Online</h3>
+        <div class="delivery-chips">
+          <a href="https://glovoapp.com/en/ro/bucharest/stores/mr-laziz" target="_blank" rel="noopener" class="delivery-chip">Glovo</a>
+          <span class="delivery-chip">Tazz</span>
+          <span class="delivery-chip">Bolt Food</span>
+        </div>
+      </div>
+
+      <div class="delivery-section">
+        <h3>📲 Social Media</h3>
+        <div class="social-row">
+          <a class="social-link" href="https://www.facebook.com/Mr.LazizFastFoodandGrill/" target="_blank" rel="noopener">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+            Facebook
+          </a>
+          <a class="social-link" href="https://www.instagram.com/mrlazizfastfoodandgrill/" target="_blank" rel="noopener">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+            Instagram
+          </a>
+          <a class="social-link" href="https://www.tiktok.com/@mrlazizz" target="_blank" rel="noopener">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.34 6.34 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.76a4.85 4.85 0 0 1-1.01-.07z"/></svg>
+            TikTok
+          </a>
+        </div>
+      </div>
+
+      <div class="delivery-section">
+        <h3>🗺 Deschide pe Hartă</h3>
+        <div class="social-row">
+          <a class="social-link" href="https://maps.google.com/?q=Strada+Apusului+43A+București" target="_blank" rel="noopener">📍 Apusului 43A (Militari)</a>
+          <a class="social-link" href="https://maps.google.com/?q=Strada+Sergent+Ion+Iriceanu+35+București" target="_blank" rel="noopener">📍 Serg. Ion Iriceanu 35 (Sector 4)</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<script>
+/* ── AMBIENT PARTICLE CANVAS ────────────── */
+(function(){
+  const canvas = document.getElementById('particles');
+  const ctx    = canvas.getContext('2d');
+  let W, H, particles = [];
+
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Warm amber/orange sparks
+  const COLORS = ['rgba(212,160,23,', 'rgba(200,100,20,', 'rgba(255,180,60,', 'rgba(180,60,10,'];
+  for (let i = 0; i < 55; i++) {
+    particles.push({
+      x: Math.random() * 1,
+      y: Math.random() * 1,
+      size: Math.random() * 2.2 + 0.4,
+      speed: Math.random() * 0.00015 + 0.00005,
+      opacity: Math.random() * 0.5 + 0.1,
+      color: COLORS[Math.floor(Math.random()*COLORS.length)],
+      drift: (Math.random() - 0.5) * 0.0002,
+    });
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (const p of particles) {
+      p.y -= p.speed;
+      p.x += p.drift;
+      if (p.y < 0) { p.y = 1; p.x = Math.random(); }
+      if (p.x < 0 || p.x > 1) p.x = Math.random();
+      ctx.beginPath();
+      ctx.arc(p.x * W, p.y * H, p.size, 0, Math.PI * 2);
+      ctx.fillStyle = p.color + p.opacity + ')';
+      ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ── PAGE REFS ──────────────────────────── */
+const homeEl    = document.getElementById('page-home');
+const menuEl    = document.getElementById('page-menu');
+const contactEl = document.getElementById('page-contact');
+
+const img2g = document.getElementById('img-2g');
+const img4g = document.getElementById('img-4g');
+const img3g = document.getElementById('img-3g');
+
+const hitMenu    = document.getElementById('hit-menu');
+const hitContact = document.getElementById('hit-contact');
+const receiptMenu    = document.getElementById('receipt-menu');
+const receiptContact = document.getElementById('receipt-contact');
+const handMenu    = document.getElementById('hand-menu');
+const handContact = document.getElementById('hand-contact');
+
+/* ── IMAGE SWAP ─────────────────────────── */
+function showImg(which) {
+  img2g.className = 'char-img ' + (which==='2g' ? 'visible' : 'hidden');
+  img4g.className = 'char-img ' + (which==='4g' ? 'visible' : 'hidden');
+  img3g.className = 'char-img ' + (which==='3g' ? 'visible' : 'hidden');
+}
+
+/* ── RECEIPT REVEAL: prints out from under the raised plate ── */
+function setReceiptOut(receipt, out) {
+  receipt.classList.toggle('out', out);
+  if (!out) receipt.classList.remove('torn');
+}
+
+/* ── HANDS: hide when plate is hovered/active ── */
+function setGlowLit(hand, lit) {
+  hand.style.opacity = lit ? '0' : '1';
+}
+
+/* ── HOVER MENU (left plate) ────────────── */
+hitMenu.addEventListener('mouseenter', () => {
+  showImg('4g');
+  setReceiptOut(receiptMenu, true);
+  setGlowLit(handMenu, true);
+});
+hitMenu.addEventListener('mouseleave', () => {
+  showImg('2g');
+  setReceiptOut(receiptMenu, false);
+  setGlowLit(handMenu, false);
+});
+receiptMenu.addEventListener('mouseenter', () => {
+  showImg('4g');
+  setReceiptOut(receiptMenu, true);
+  setGlowLit(handMenu, true);
+});
+receiptMenu.addEventListener('mouseleave', () => {
+  showImg('2g');
+  setReceiptOut(receiptMenu, false);
+  setGlowLit(handMenu, false);
+});
+
+/* ── HOVER CONTACT (right plate) ────────── */
+hitContact.addEventListener('mouseenter', () => {
+  showImg('3g');
+  setReceiptOut(receiptContact, true);
+  setGlowLit(handContact, true);
+});
+hitContact.addEventListener('mouseleave', () => {
+  showImg('2g');
+  setReceiptOut(receiptContact, false);
+  setGlowLit(handContact, false);
+});
+receiptContact.addEventListener('mouseenter', () => {
+  showImg('3g');
+  setReceiptOut(receiptContact, true);
+  setGlowLit(handContact, true);
+});
+receiptContact.addEventListener('mouseleave', () => {
+  showImg('2g');
+  setReceiptOut(receiptContact, false);
+  setGlowLit(handContact, false);
+});
+
+/* ── NAVIGATE ───────────────────────────── */
+function goMenu(skipTear) {
+  showImg('4g');
+  setReceiptOut(receiptMenu, true);
+  setGlowLit(handMenu, true);
+  const delay = skipTear ? 0 : tearReceipt(receiptMenu);
+  setTimeout(() => {
+    homeEl.classList.add('slide-left');
+    menuEl.classList.add('active');
+    menuEl.querySelector('.scroll-wrap').scrollTop = 0;
+  }, delay);
+}
+function goContact(skipTear) {
+  showImg('3g');
+  setReceiptOut(receiptContact, true);
+  setGlowLit(handContact, true);
+  const delay = skipTear ? 0 : tearReceipt(receiptContact);
+  setTimeout(() => {
+    homeEl.classList.add('slide-right');
+    contactEl.classList.add('active');
+    contactEl.querySelector('.scroll-wrap').scrollTop = 0;
+  }, delay);
+}
+function goHome() {
+  homeEl.classList.remove('slide-left','slide-right');
+  menuEl.classList.remove('active');
+  contactEl.classList.remove('active');
+  showImg('2g');
+  setReceiptOut(receiptMenu, false);
+  setReceiptOut(receiptContact, false);
+  setGlowLit(handMenu, false);
+  setGlowLit(handContact, false);
+}
+
+/* Tear-off feedback: flick the slip up and away, then resolve after
+   the animation has had time to read, returning the ms to wait. */
+function tearReceipt(receipt) {
+  receipt.classList.add('torn');
+  return 260;
+}
+
+hitMenu.addEventListener('click', () => goMenu(false));
+hitMenu.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' ') { e.preventDefault(); goMenu(false); } });
+hitContact.addEventListener('click', () => goContact(false));
+hitContact.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' ') { e.preventDefault(); goContact(false); } });
+
+receiptMenu.addEventListener('click', () => goMenu(false));
+receiptContact.addEventListener('click', () => goContact(false));
+
+document.getElementById('btn-back-menu').addEventListener('click', goHome);
+document.getElementById('btn-back-contact').addEventListener('click', goHome);
+</script>
+</body>
+</html>
